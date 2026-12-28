@@ -3,7 +3,7 @@ const axios = require('axios');
 const qs = require('qs');
 
 const DB_API = {
-  url: 'https://jucovy.com/api.php',
+  url: 'http://jucovy.com/api.php',
   apiKey: 'bretton-woods-secret-key-2024'
 };
 
