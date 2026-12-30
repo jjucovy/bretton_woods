@@ -265,6 +265,7 @@ const { normalizeCountryName, isCommandEconomy } = CountryUtils;
           const [submissionsModal, setSubmissionsModal] = useState(null); // { gameId, gameCode, rows, loading, error }
           const [crisisMinimized, setCrisisMinimized] = useState(false);
           const [crisisSubmitting, setCrisisSubmitting] = useState(null);
+          const [localCrisisResponses, setLocalCrisisResponses] = useState({});
           const [battleModalMinimized, setBattleModalMinimized] = useState(false);
           const [diplomaticModalMinimized, setDiplomaticModalMinimized] = useState(false);
           const [battleOptionsMinimized, setBattleOptionsMinimized] = useState(false);
@@ -397,7 +398,13 @@ const { normalizeCountryName, isCommandEconomy } = CountryUtils;
               console.log('🗳️ My vote (playerId lookup):', state.votes?.[playerId], '(will use myPlayerDbId in render)');
               console.log('🗳️ Is tie:', state.isTie, 'Revote count:', state.revoteCount);
               
-              setGameState(state);
+              setGameState(prev => {
+                // Clear local crisis responses when year advances
+                if (prev?.phase2?.currentYear !== state?.phase2?.currentYear) {
+                  setLocalCrisisResponses({});
+                }
+                return state;
+              });
               setCrisisSubmitting(null);
 
               // If game started, always hide game selection screen
@@ -442,8 +449,11 @@ const { normalizeCountryName, isCommandEconomy } = CountryUtils;
             socket.on('crisisResponseResult', ({ success, error, crisisId, choiceId }) => {
               if (success) {
                 console.log(`✅ Crisis response accepted: crisis=${crisisId}, choice=${choiceId}`);
+                setCrisisSubmitting(null);
+                setLocalCrisisResponses(prev => ({ ...prev, [crisisId]: choiceId }));
               } else {
                 console.error(`❌ Crisis response rejected: ${error}`);
+                setCrisisSubmitting(null);
                 alert('Crisis response failed: ' + error);
               }
             });
@@ -2704,7 +2714,10 @@ const { normalizeCountryName, isCommandEconomy } = CountryUtils;
 
                       // Helper to check if player has responded (handles country name variations)
                       const hasPlayerResponded = (crisis) => {
-                        if (!crisis?.responses) return false;
+                        if (!crisis) return false;
+                        // Check local optimistic state first (immediate feedback)
+                        if (crisis.id && localCrisisResponses[crisis.id]) return true;
+                        if (!crisis.responses) return false;
                         return crisis.responses[playerCountry] ||
                                crisis.responses[normalizedCountry] ||
                                Object.keys(crisis.responses).some(c =>
