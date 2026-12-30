@@ -1,11 +1,15 @@
 // server/database.js - Database API client
 const axios = require('axios');
 const qs = require('qs');
+const https = require('https');
 
 const DB_API = {
-  url: 'http://jucovy.com/api.php',
+  url: 'https://jucovy.com/api.php',
   apiKey: 'bretton-woods-secret-key-2024'
 };
+
+// Allow expired cert on jucovy.com until it is renewed
+const httpsAgent = new https.Agent({ rejectUnauthorized: false });
 
 // Build URL with key as query param — avoids body-parsing issues on the PHP host
 function apiUrl() {
@@ -24,7 +28,8 @@ async function queryDatabase(action, data = {}) {
 
     const response = await axios.post(apiUrl(), payload, {
       headers: { 'Content-Type': 'application/json' },
-      timeout: 15000
+      timeout: 15000,
+      httpsAgent
     });
 
     const result = response.data;
@@ -55,7 +60,8 @@ async function queryDatabaseForm(action, data = {}) {
 
     const response = await axios.post(apiUrl(), qs.stringify(payload), {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      timeout: 15000
+      timeout: 15000,
+      httpsAgent
     });
 
     const result = response.data;
