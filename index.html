@@ -3014,7 +3014,13 @@ const { normalizeCountryName, isCommandEconomy } = CountryUtils;
                                       Response Submitted
                                     </h3>
                                     <p style={{ color: '#047857', margin: 0 }}>
-                                      You chose: <strong>{crisisResponses[playerCountry]?.choice?.text}</strong>
+                                      You chose: <strong>{
+                                        crisisResponses[playerCountry]?.choice?.text ||
+                                        crisisResponses[normalizedCountry]?.choice?.text ||
+                                        (activeCrisis?.id && localCrisisResponses[activeCrisis.id]
+                                          ? myCountryOptions.find(o => o.id === localCrisisResponses[activeCrisis.id])?.text
+                                          : null)
+                                      }</strong>
                                     </p>
                                     <p style={{ color: '#047857', marginTop: '12px', marginBottom: 0 }}>
                                       Waiting for other nations to respond...
