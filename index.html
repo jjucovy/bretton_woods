@@ -1474,7 +1474,7 @@ const { normalizeCountryName, isCommandEconomy } = CountryUtils;
           }
 
           // Main Game View
-          const playerList = gameState?.players ? Object.values(gameState.players) : [];
+          const playerList = gameState?.players ? Object.values(gameState.players).filter(p => p.role !== 'superadmin' && p.country && p.country !== 'Adm') : [];
           // Find current user's DB player_id (votes are keyed by this, not userId)
           const myPlayerDbId = playerList.find(p => String(p.userId) === String(playerId))?.id;
           console.log('🎮 Player list for filtering:', playerList.map(p => ({ id: p.id, country: p.country })));
