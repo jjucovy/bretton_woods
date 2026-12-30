@@ -918,7 +918,12 @@ function broadcastToRoom(gameId) {
   const roomSockets = io.sockets.adapter.rooms.get(gameId);
   const socketIds = roomSockets ? [...roomSockets] : [];
   console.log(`📡 Broadcast to room ${gameId}: ${socketIds.length} socket(s) [${socketIds.join(', ')}]`);
-  io.to(gameId).emit('stateUpdate', room);
+  // Strip superadmin/observer entries from players before broadcasting
+  const playersForClients = {};
+  for (const [k, p] of Object.entries(room.players || {})) {
+    if (p.role !== 'superadmin' && p.country) playersForClients[k] = p;
+  }
+  io.to(gameId).emit('stateUpdate', { ...room, players: playersForClients });
 }
 
 // Broadcast room list to lobby
