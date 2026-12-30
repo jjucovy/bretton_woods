@@ -2913,7 +2913,10 @@ const { normalizeCountryName, isCommandEconomy } = CountryUtils;
                                   <strong>📊 Response Status:</strong>
                                   <div style={{ marginTop: '8px' }}>
                                     {activeCrisis.affectedCountries.map(country => {
-                                      const responded = crisisResponses[country];
+                                      const normalizedC = normalizeCountryName(country);
+                                      const responded = crisisResponses[country] ||
+                                        crisisResponses[normalizedC] ||
+                                        (activeCrisis.id && localCrisisResponses[activeCrisis.id] && normalizedC === normalizedCountry);
                                       return (
                                         <div key={country} style={{ 
                                           display: 'inline-block',
