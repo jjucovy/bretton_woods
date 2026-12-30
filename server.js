@@ -16,7 +16,7 @@ const {
   INITIAL_EXCHANGE_RATES,
   COUNTRIES
 } = require('./shared/country-utils');
-const { queryDatabase, queryDatabaseForm } = require('./server/database');
+const { queryDatabase, queryDatabaseForm, saveCrisisResponse, getCrisisResponses } = require('./server/database');
 const { sendAdminNotification } = require('./server/email');
 const {
   REGIONS: DEPLOYMENT_REGIONS,
@@ -5546,6 +5546,12 @@ io.on('connection', (socket) => {
     console.log(`${country} (${normalizedCountry}) submitted response to "${crisis.title}": ${choice.text}`);
     socket.emit('crisisResponseResult', { success: true, crisisId: crisis.id, choiceId });
 
+    // Persist to database
+    const gameCode = room.game_code || room.roomName || gameId;
+    saveCrisisResponse(gameCode, playerid, crisis.id, choiceId, room.phase2.currentYear).catch(err =>
+      console.error('❌ Failed to save crisis response to DB:', err.message)
+    );
+
     // Check if all affected countries with active players have responded to THIS crisis
     const affectedCountriesWithPlayers = crisis.affectedCountries.filter(c => {
       const normalizedC = normalizeCountryName(c);
@@ -6254,6 +6260,25 @@ async function initializeFromDatabase() {
             }
           }
         }
+
+        // Reload crisis responses from DB into active crises
+        if (existingRoom.phase2?.active && existingRoom.phase2?.crises?.active?.length > 0) {
+          const crisisRows = await getCrisisResponses(gameCode, existingRoom.phase2.currentYear);
+          if (crisisRows && Array.isArray(crisisRows)) {
+            for (const row of crisisRows) {
+              const crisis = existingRoom.phase2.crises.active.find(c => c.id === row.crisis_id);
+              if (crisis) {
+                if (!crisis.responses) crisis.responses = {};
+                const normC = normalizeCountryName(row.country_code) || row.country_code;
+                if (!crisis.responses[normC]) {
+                  crisis.responses[normC] = { choiceId: row.option_id, choice: { text: row.option_id }, timestamp: 0, fromDB: true };
+                  console.log(`   ♻️ Restored crisis response: ${normC} → ${row.option_id} for crisis ${row.crisis_id}`);
+                }
+              }
+            }
+          }
+        }
+
         continue;
       }
 
