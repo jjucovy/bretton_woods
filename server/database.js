@@ -73,4 +73,12 @@ async function queryDatabaseForm(action, data = {}) {
   }
 }
 
-module.exports = { queryDatabase, queryDatabaseForm, DB_API };
+async function saveCrisisResponse(gameCode, userId, crisisId, optionId, year) {
+  return queryDatabase('saveCrisisResponse', { gameCode, userId, crisisId, optionId, year });
+}
+
+async function getCrisisResponses(gameCode, year) {
+  return queryDatabase('getCrisisResponses', { gameCode, year });
+}
+
+module.exports = { queryDatabase, queryDatabaseForm, DB_API, saveCrisisResponse, getCrisisResponses };
